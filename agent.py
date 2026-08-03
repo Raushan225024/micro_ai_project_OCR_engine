@@ -13,6 +13,11 @@ if not my_api_key:
 
 client = Groq(api_key=my_api_key)
 model="llama-3.3-70b-versatile"
+#model = "meta-llama/llama-4-maverick-17b-128e-instruct"
+models = client.models.list()
+
+for m in models.data:
+    print(m.id)
 def encode_image(path):
     with open(path, "rb") as f:
         return base64.b64encode(f.read()).decode("utf-8")
@@ -106,9 +111,14 @@ Return ONLY the LaTeX source.
 
 Do not wrap the output inside Markdown code fences.
 
-Do not include explanations before or after the LaTeX. and output schema is  """
+Do not include explanations before or after the LaTeX. """
 message = {"role": role, "content": system_prompt}
-user_prompt = """ Convert the uploaded handwritten notes into a complete LaTeX document.
+user_message = {
+    "role": "user",
+    "content": [
+        {
+            "type": "text",
+            "text": """Convert the uploaded handwritten notes into a complete LaTeX document.
 
 Requirements:
 
@@ -117,10 +127,18 @@ Requirements:
 - Maintain headings, lists, tables, and equations.
 - Do not summarize or explain.
 - If any text is unreadable, replace it with:
-  \textcolor{{red}}{{[UNCLEAR]}}
-- Return only the LaTeX source code. """
-
-user_message = {"role": "user", "content": user_prompt}
+  \\textcolor{red}{[UNCLEAR]}
+- Return only the LaTeX source code.
+"""
+        },
+        {
+            "type": "image_url",
+            "image_url": {
+                "url": f"data:image/png;base64,{image}"
+            }
+        }
+    ]
+}
 messages = [message, user_message]
 response = client.chat.completions.create(model=model, messages=messages, temperature=0.7, max_tokens=4000)
 print(response.choices[0].message.content)
